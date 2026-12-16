@@ -123,6 +123,123 @@ def extract_answers(request):
    return submitted_anwsers
 
 
+def submit(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    enrollment = get_object_or_404(
+        Enrollment, user=request.user, course=course
+    )
+
+    submission = Submission.objects.create(enrollment=enrollment)
+    choices = extract_answers(request)
+    submission.choices.set(choices)
+
+    return HttpResponseRedirect(
+        reverse(
+            'onlinecourse:exam_result',
+            args=(course_id, submission.id)
+        )
+    )
+
+
+def show_exam_result(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+    submission = get_object_or_404(
+        Submission,
+        id=submission_id,
+        enrollment__user=request.user,
+        enrollment__course=course
+    )
+
+    choices = submission.choices.all()
+    total_score = 0
+
+    for question in course.question_set.all():
+        correct_ids = set(
+            question.choice_set.filter(
+                is_correct=True
+            ).values_list('id', flat=True)
+        )
+
+        selected_ids = set(
+            choices.filter(question=question).values_list(
+                'id', flat=True
+            )
+        )
+
+        if correct_ids == selected_ids:
+            total_score += question.grade
+
+    context = {
+        'course': course,
+        'grade': total_score,
+        'choices': choices,
+    }
+
+    return render(
+        request,
+        'onlinecourse/exam_result_bootstrap.html',
+        context
+    )
+
+def submit(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    enrollment = get_object_or_404(
+        Enrollment, user=request.user, course=course
+    )
+
+    submission = Submission.objects.create(enrollment=enrollment)
+    choices = extract_answers(request)
+    submission.choices.set(choices)
+
+    return HttpResponseRedirect(
+        reverse(
+            'onlinecourse:exam_result',
+            args=(course_id, submission.id)
+        )
+    )
+
+
+def show_exam_result(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+    submission = get_object_or_404(
+        Submission,
+        id=submission_id,
+        enrollment__user=request.user,
+        enrollment__course=course
+    )
+
+    choices = submission.choices.all()
+    total_score = 0
+
+    for question in course.question_set.all():
+        correct_ids = set(
+            question.choice_set.filter(
+                is_correct=True
+            ).values_list('id', flat=True)
+        )
+
+        selected_ids = set(
+            choices.filter(question=question).values_list(
+                'id', flat=True
+            )
+        )
+
+        if correct_ids == selected_ids:
+            total_score += question.grade
+
+    context = {
+        'course': course,
+        'grade': total_score,
+        'choices': choices,
+    }
+
+    return render(
+        request,
+        'onlinecourse/exam_result_bootstrap.html',
+        context
+    )
+
+
 # <HINT> Create an exam result view to check if learner passed exam and show their question results and result for each question,
 # you may implement it based on the following logic:
         # Get course and submission based on their ids
